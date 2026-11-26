@@ -21,7 +21,6 @@
 from __future__ import annotations
 
 import collections
-import copy
 import datetime
 import inspect
 import itertools
@@ -576,9 +575,9 @@ class Strategy(StrategyBase, metaclass=MetaStrategy):
                              comminfo=order.comminfo, dt=exbit.dt)
 
                 if trade.isclosed:
-                    self._tradespending.append(copy.copy(trade))
+                    self._tradespending.append(trade.clone())
                     if quicknotify:
-                        qtrades.append(copy.copy(trade))
+                        qtrades.append(trade.clone())
 
             # Update it if needed
             if exbit.opened:
@@ -599,14 +598,14 @@ class Strategy(StrategyBase, metaclass=MetaStrategy):
                 # orders have put the position down to 0 and the next order
                 # "opens" a position but "closes" the trade
                 if trade.isclosed:
-                    self._tradespending.append(copy.copy(trade))
+                    self._tradespending.append(trade.clone())
                     if quicknotify:
-                        qtrades.append(copy.copy(trade))
+                        qtrades.append(trade.clone())
 
             if trade.justopened:
-                self._tradespending.append(copy.copy(trade))
+                self._tradespending.append(trade.clone())
                 if quicknotify:
-                    qtrades.append(copy.copy(trade))
+                    qtrades.append(trade.clone())
 
         if quicknotify:
             self._notify(qorders=qorders, qtrades=qtrades)

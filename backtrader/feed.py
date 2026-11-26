@@ -294,9 +294,11 @@ class AbstractDataBase(dataseries.OHLCDateTime, metaclass=MetaAbstractDataBase):
         return self._feed
 
     def qbuffer(self, savemem=0, replaying=False):
-        extrasize = self.resampling or replaying
+        # Loading speculatively appends one slot before the feed can report
+        # an empty poll or exhaustion. Synchronization may also rewind it.
+        # Keep the full visible lookback while that slot is in use.
         for line in self.lines:
-            line.qbuffer(savemem=savemem, extrasize=extrasize)
+            line.qbuffer(savemem=savemem, extrasize=1)
 
     def start(self):
         self._barstack = collections.deque()

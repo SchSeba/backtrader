@@ -21,6 +21,7 @@
 from __future__ import (absolute_import, division, print_function,
                         unicode_literals)
 
+import copy
 import itertools
 
 from .utils import AutoOrderedDict
@@ -194,6 +195,12 @@ class Trade(object):
     def __len__(self):
         '''Absolute size of the trade'''
         return abs(self.size)
+
+    def clone(self):
+        '''Capture this trade and its execution history for notification.'''
+        trade = copy.copy(self)
+        trade.history = self.history.copy()
+        return trade
 
     def __bool__(self):
         '''Trade size is not 0'''

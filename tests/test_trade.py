@@ -128,5 +128,35 @@ def test_run(main=False):
     assert tr.commission == commission + upcomm
 
 
+def test_open_trade_notification_retains_only_its_own_execution_history():
+    from test_cerebro_resample_clock import DailyFeed, midnight
+
+    class RoundTrip(bt.Strategy):
+        def __init__(self):
+            self.notifications = []
+
+        def next(self):
+            if len(self) == 1:
+                self.buy(size=1)
+            elif len(self) == 2:
+                self.close()
+
+        def notify_trade(self, trade):
+            self.notifications.append(trade)
+
+    engine = bt.Cerebro()
+    # Close-price executions notify on the following bar. Their history
+    # must use the execution timestamp and stop at the notified transition.
+    engine.broker.set_coc(True)
+    engine.adddata(DailyFeed(days=(1, 2, 3)))
+    engine.addstrategy(RoundTrip)
+    strategy, = engine.run(stdstats=False, tradehistory=True)
+    opened, closed = strategy.notifications
+    assert opened.dtopen == midnight(1)
+    assert closed.dtclose == midnight(2)
+    assert [event.status.dt for event in opened.history] == [midnight(1)]
+    assert [event.status.dt for event in closed.history] == [midnight(1), midnight(2)]
+
+
 if __name__ == '__main__':
     test_run(main=True)

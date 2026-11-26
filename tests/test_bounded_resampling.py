@@ -274,3 +274,29 @@ def test_bounded_replay_and_resampled_feeds_preserve_shared_clock(clone):
     assert bounded.aggregates == full.aggregates
     assert bounded.source_bars == full.source_bars
     assert bounded.notifications == full.notifications
+
+
+def test_bounded_normal_feeds_preserve_current_bar_during_rewind_and_exhaustion():
+    from test_data_clone_resampling import DailySource
+
+    class RecordBars(bt.Strategy):
+        def __init__(self):
+            self.events = []
+
+        def next(self):
+            self.events.append(tuple(
+                (len(data), data.datetime.date(), data.close[0])
+                for data in self.datas
+            ))
+
+    def run(exactbars):
+        engine = bt.Cerebro()
+        engine.adddata(DailySource(days=(1, 2, 3, 4, 5)))
+        engine.adddata(DailySource(days=(1, 4)))
+        engine.addstrategy(RecordBars)
+        strategy, = engine.run(stdstats=False, exactbars=exactbars, runonce=False, preload=False)
+        return strategy.events
+
+    expected = run(False)
+    assert [event[1][1].day for event in expected] == [1, 1, 1, 4, 4]
+    assert run(1) == expected
